@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema Web de Agendamento de Consultas</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #f4f6f8;
+      color: #222;
+    }
+
+    header {
+      background: #2563eb;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 30px auto;
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    h2 {
+      margin-top: 0;
+      color: #2563eb;
+    }
+
+    label {
+      display: block;
+      margin-top: 12px;
+      font-weight: bold;
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 6px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 15px;
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      cursor: pointer;
+      margin-top: 18px;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    .danger {
+      background: #dc2626;
+    }
+
+    .danger:hover {
+      background: #b91c1c;
+    }
+
+    .success {
+      color: #166534;
+      background: #dcfce7;
+      padding: 10px;
+      border-radius: 6px;
+      margin-top: 15px;
+    }
+
+    .error {
+      color: #991b1b;
+      background: #fee2e2;
+      padding: 10px;
+      border-radius: 6px;
+      margin-top: 15px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 10px;
+      text-align: left;
+    }
+
+    th {
+      background: #eff6ff;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .top-info {
+      background: #eff6ff;
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Sistema Web de Agendamento de Consultas</h1>
+    <p>Projeto acadêmico - Análise de Sistemas</p>
+  </header>
+
+  <main class="container" id="loginArea">
+    <h2>Login</h2>
+    <div class="top-info">
+      <strong>Dados para teste:</strong><br>
+      Usuário: professor<br>
+      Senha: 123456
+    </div>
+
+    <label for="usuario">Usuário</label>
+    <input type="text" id="usuario" placeholder="Digite o usuário" />
+
+    <label for="senha">Senha</label>
+    <input type="password" id="senha" placeholder="Digite a senha" />
+
+    <button onclick="fazerLogin()">Entrar</button>
+    <div id="mensagemLogin"></div>
+  </main>
+
+  <main class="container hidden" id="sistemaArea">
+    <h2>Agendamento de Consulta</h2>
+
+    <label for="paciente">Nome do paciente</label>
+    <input type="text" id="paciente" placeholder="Ex: João Silva" />
+
+    <label for="data">Data da consulta</label>
+    <input type="date" id="data" />
+
+    <label for="horario">Horário</label>
+    <select id="horario">
+      <option value="">Selecione um horário</option>
+      <option value="08:00">08:00</option>
+      <option value="09:00">09:00</option>
+      <option value="10:00">10:00</option>
+      <option value="14:00">14:00</option>
+      <option value="15:00">15:00</option>
+      <option value="16:00">16:00</option>
+    </select>
+
+    <label for="especialidade">Especialidade</label>
+    <select id="especialidade">
+      <option value="">Selecione uma especialidade</option>
+      <option value="Clínico Geral">Clínico Geral</option>
+      <option value="Cardiologia">Cardiologia</option>
+      <option value="Dermatologia">Dermatologia</option>
+      <option value="Pediatria">Pediatria</option>
+    </select>
+
+    <button onclick="agendarConsulta()">Confirmar Agendamento</button>
+    <button class="danger" onclick="sair()">Sair</button>
+
+    <div id="mensagemSistema"></div>
+
+    <h2>Consultas Agendadas</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Paciente</th>
+          <th>Data</th>
+          <th>Horário</th>
+          <th>Especialidade</th>
+          <th>Ação</th>
+        </tr>
+      </thead>
+      <tbody id="tabelaConsultas"></tbody>
+    </table>
+  </main>
+
+  <script>
+    let consultas = JSON.parse(localStorage.getItem('consultas')) || [];
+
+    function fazerLogin() {
+      const usuario = document.getElementById('usuario').value.trim();
+      const senha = document.getElementById('senha').value.trim();
+      const mensagemLogin = document.getElementById('mensagemLogin');
+
+      if (usuario === 'professor' && senha === '123456') {
+        document.getElementById('loginArea').classList.add('hidden');
+        document.getElementById('sistemaArea').classList.remove('hidden');
+        carregarConsultas();
+      } else {
+        mensagemLogin.innerHTML = '<div class="error">Usuário ou senha inválidos.</div>';
+      }
+    }
+
+    function agendarConsulta() {
+      const paciente = document.getElementById('paciente').value.trim();
+      const data = document.getElementById('data').value;
+      const horario = document.getElementById('horario').value;
+      const especialidade = document.getElementById('especialidade').value;
+      const mensagemSistema = document.getElementById('mensagemSistema');
+
+      if (!paciente || !data || !horario || !especialidade) {
+        mensagemSistema.innerHTML = '<div class="error">Erro: todos os campos obrigatórios devem ser preenchidos.</div>';
+        return;
+      }
+
+      const horarioOcupado = consultas.some(consulta => consulta.data === data && consulta.horario === horario);
+
+      if (horarioOcupado) {
+        mensagemSistema.innerHTML = '<div class="error">Erro: este horário já está ocupado. Escolha outro horário.</div>';
+        return;
+      }
+
+      const novaConsulta = {
+        id: Date.now(),
+        paciente,
+        data,
+        horario,
+        especialidade
+      };
+
+      consultas.push(novaConsulta);
+      localStorage.setItem('consultas', JSON.stringify(consultas));
+
+      mensagemSistema.innerHTML = '<div class="success">Consulta agendada com sucesso!</div>';
+      limparFormulario();
+      carregarConsultas();
+    }
+
+    function carregarConsultas() {
+      const tabela = document.getElementById('tabelaConsultas');
+      tabela.innerHTML = '';
+
+      if (consultas.length === 0) {
+        tabela.innerHTML = '<tr><td colspan="5">Nenhuma consulta agendada.</td></tr>';
+        return;
+      }
+
+      consultas.forEach(consulta => {
+        const linha = document.createElement('tr');
+        linha.innerHTML = `
+          <td>${consulta.paciente}</td>
+          <td>${formatarData(consulta.data)}</td>
+          <td>${consulta.horario}</td>
+          <td>${consulta.especialidade}</td>
+          <td><button class="danger" onclick="cancelarConsulta(${consulta.id})">Cancelar</button></td>
+        `;
+        tabela.appendChild(linha);
+      });
+    }
+
+    function cancelarConsulta(id) {
+      consultas = consultas.filter(consulta => consulta.id !== id);
+      localStorage.setItem('consultas', JSON.stringify(consultas));
+      document.getElementById('mensagemSistema').innerHTML = '<div class="success">Consulta removida do sistema.</div>';
+      carregarConsultas();
+    }
+
+    function limparFormulario() {
+      document.getElementById('paciente').value = '';
+      document.getElementById('data').value = '';
+      document.getElementById('horario').value = '';
+      document.getElementById('especialidade').value = '';
+    }
+
+    function formatarData(data) {
+      const partes = data.split('-');
+      return `${partes[2]}/${partes[1]}/${partes[0]}`;
+    }
+
+    function sair() {
+      document.getElementById('sistemaArea').classList.add('hidden');
+      document.getElementById('loginArea').classList.remove('hidden');
+      document.getElementById('mensagemLogin').innerHTML = '';
+      document.getElementById('usuario').value = '';
+      document.getElementById('senha').value = '';
+    }
+  </script>
+</body>
+</html>
